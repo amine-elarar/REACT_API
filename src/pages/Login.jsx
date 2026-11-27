@@ -1,19 +1,20 @@
 import { useState } from 'react'
+import { useAuth } from '../hooks/useAuth'
 
-function Login({ onLoginSuccess }) {
+function Login({ sessionError = '' }) {
+  const { login, loading: authLoading } = useAuth()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const isLoading = loading || authLoading
 
   async function handleSubmit(e) {
     e.preventDefault()
     setError('')
 
     const trimmedEmail = email.trim()
-    const trimmedPassword = password.trim()
-
-    if (!trimmedEmail || !trimmedPassword) {
+    if (!trimmedEmail || !password.trim()) {
       setError('Email et mot de passe sont obligatoires.')
       return
     }
@@ -23,7 +24,7 @@ function Login({ onLoginSuccess }) {
       return
     }
 
-    if (trimmedPassword.length < 6) {
+    if (password.length < 6) {
       setError('Le mot de passe doit comporter au moins 6 caractères.')
       return
     }
@@ -31,42 +32,9 @@ function Login({ onLoginSuccess }) {
     setLoading(true)
 
     try {
-      const loginResponse = await fetch(`${import.meta.env.VITE_API_URL}/auth/login`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ email: trimmedEmail, password: trimmedPassword })
-      })
-
-      const loginData = await loginResponse.json()
-
-      if (!loginResponse.ok) {
-        setError(loginData.message || 'Identifiants invalides.')
-        return
-      }
-
-      const token = loginData.token
-
-      const profileResponse = await fetch(`${import.meta.env.VITE_API_URL}/profiles/me`, {
-        method: 'GET',
-        headers: {
-          Authorization: `Bearer ${token}`
-        }
-      })
-
-      const profileData = await profileResponse.json()
-
-      if (!profileResponse.ok) {
-        setError('Impossible de récupérer le profil utilisateur.')
-        return
-      }
-
-      const user = profileData.data.user
-      onLoginSuccess(user, token)
-
-    } catch (err) {
-      setError('Impossible de se connecter au serveur backend.')
+      await login(trimmedEmail, password)
+    } catch (loginError) {
+      setError(loginError.message || 'Impossible de se connecter au serveur backend.')
     } finally {
       setLoading(false)
     }
@@ -113,7 +81,7 @@ function Login({ onLoginSuccess }) {
             />
           </div>
 
-          {error && (
+          {(error || sessionError) && (
             <div style={{
               background: 'rgba(239, 68, 68, 0.12)',
               border: '1px solid rgba(239, 68, 68, 0.35)',
@@ -122,13 +90,13 @@ function Login({ onLoginSuccess }) {
               color: '#FCA5A5',
               fontSize: '13px'
             }}>
-              {error}
+              {error || sessionError}
             </div>
           )}
 
           <button
             type="submit"
-            disabled={loading}
+            disabled={isLoading}
             style={{
               marginTop: '6px',
               padding: '12px',
@@ -138,7 +106,7 @@ function Login({ onLoginSuccess }) {
               fontWeight: '600'
             }}
           >
-            {loading ? 'Connexion en cours...' : 'Se connecter'}
+            {isLoading ? 'Connexion en cours...' : 'Se connecter'}
           </button>
         </form>
       </div>

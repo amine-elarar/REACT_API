@@ -1,39 +1,32 @@
-import { useState } from 'react'
 import Login from './pages/Login'
 import AdminLayout from './pages/admin/AdminLayout'
 import LearnerLayout from './pages/learner/LearnerLayout'
+import { useAuth } from './hooks/useAuth'
 
 function App() {
-  const [user, setUser] = useState(null)
-  const [token, setToken] = useState(null)
+  const { user, token, logout, loading, error } = useAuth()
 
-  function handleLoginSuccess(userData, userToken) {
-    setUser(userData)
-    setToken(userToken)
+  if (loading) {
+    return <main className="card" style={{ maxWidth: '440px', margin: '70px auto', textAlign: 'center' }}>Vérification de la session...</main>
   }
 
-  function handleLogout() {
-    setUser(null)
-    setToken(null)
-  }
-
-  if (!user) {
-    return <Login onLoginSuccess={handleLoginSuccess} />
+  if (!user || !token) {
+    return <Login sessionError={error} />
   }
 
   if (user.role === 'admin') {
-    return <AdminLayout user={user} token={token} onLogout={handleLogout} />
+    return <AdminLayout user={user} token={token} onLogout={logout} />
   }
 
   if (user.role === 'learner') {
-    return <LearnerLayout user={user} token={token} onLogout={handleLogout} />
+    return <LearnerLayout user={user} token={token} onLogout={logout} />
   }
 
   return (
-    <div className="card" style={{ maxWidth: '400px', margin: '40px auto', textAlign: 'center' }}>
-      <p style={{ color: '#F87171', marginBottom: '16px' }}>Rôle non reconnu: {user.role}</p>
-      <button onClick={handleLogout}>Déconnexion</button>
-    </div>
+    <main className="card" style={{ maxWidth: '440px', margin: '70px auto', textAlign: 'center' }}>
+      <p style={{ color: '#F87171', marginBottom: '16px' }}>Rôle non reconnu : {user.role}</p>
+      <button onClick={logout}>Déconnexion</button>
+    </main>
   )
 }
 

@@ -1,45 +1,30 @@
-# LMS Platform - Front-end React Fondamentaux (Sprint 3)
+# EduLearn LMS
 
-Application Front-end construite avec React 19 et Vite pour la plateforme LMS.
+Application web de formation construite avec React et Vite pour le Sprint 3 — Brief 2.
 
-## Objectifs & Contraintes respectées
-- **Hooks stricts** : Utilisation exclusive du hook `useState` (aucun appel d'effet de bord via `useEffect`).
-- **Session en mémoire** : La session (token JWT, informations utilisateur, rôle certifié) est stockée uniquement dans l'état racine `App` (aucune persistance arbitraire dans `localStorage`).
-- **Routage conditionnel sans bibliothèque externe** : Bascule dynamique entre `AdminLayout` et `LearnerLayout` selon le rôle retourné par l'API backend via un composant de garde `ProtectedView`.
-- **Formulaires contrôlés** : Formulaires de connexion, de cours et d'utilisateurs entièrement contrôlés avec validation synchrone et préservation des saisies en cas d'erreur serveur.
-- **Gestion explicite des erreurs HTTP** :
-  - `401 Unauthorized` : Déconnexion et purge automatique de l'état pour retour à l'écran de login.
-  - `403 Forbidden` : Maintien de la session avec affichage immédiat d'un panneau "Accès refusé".
+## Objectif du brief
 
-## Installation et Démarrage
+L'application doit permettre aux apprenants de consulter le catalogue, de s'inscrire à une formation et de suivre ses modules dans l'ordre. Les formateurs doivent pouvoir gérer leurs cours, leurs modules, leurs ressources et suivre la progression des apprenants.
 
-1. Cloner le projet :
-\`\`\`bash
-git clone https://github.com/amine-elarar/REACT_API.git
-cd REACT_API
-\`\`\`
+## Organisation actuelle
 
-2. Installer les dépendances :
-\`\`\`bash
+- `src/main.jsx` démarre l'application et place `AuthProvider` autour de ses pages.
+- `src/contexts/AuthContext.jsx` garde la session, effectue la connexion et vérifie l'utilisateur avec `GET /auth/me` après le chargement de l'application.
+- `src/hooks/useAuth.js` donne accès à la session depuis les composants.
+- `src/pages/Login.jsx` contient le formulaire de connexion.
+- `src/pages/admin/` contient les écrans d'administration existants.
+- `src/pages/learner/` contient l'espace apprenant existant.
+
+Le projet est en cours d'adaptation au Brief 2. Le routage, le catalogue, les inscriptions, le lecteur de cours et l'espace formateur seront ajoutés par étapes.
+
+## Installation
+
+```bash
 npm install
-\`\`\`
+```
 
-3. Configurer l'environnement :
-Copier le fichier `.env.example` en `.env` et renseigner l'URL de l'API backend :
-\`\`\`bash
-cp .env.example .env
-\`\`\`
-Exemple de configuration dans `.env` :
-\`\`\`env
-VITE_API_URL=http://13.48.171.128/api
-\`\`\`
+Copier `.env.example` vers `.env` puis vérifier que `VITE_API_URL` correspond à l'adresse de l'API.
 
-4. Lancer le serveur de développement :
-\`\`\`bash
+```bash
 npm run dev
-\`\`\`
-
-5. Construire le livrable de production :
-\`\`\`bash
-npm run build
-\`\`\`
+```
