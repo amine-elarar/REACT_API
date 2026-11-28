@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import ProtectedView from '../../components/ProtectedView'
 
 function LearnerLayout({ user, token, onLogout }) {
@@ -66,6 +67,7 @@ function LearnerLayout({ user, token, onLogout }) {
             </p>
           </div>
           <button onClick={onLogout}>Déconnexion</button>
+          <Link to="/courses">Catalogue des cours</Link>
         </header>
 
         <main className="card">

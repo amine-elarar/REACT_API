@@ -3,6 +3,8 @@ import { useAuth } from '../hooks/useAuth'
 import Login from '../pages/Login'
 import AdminLayout from '../pages/admin/AdminLayout'
 import LearnerLayout from '../pages/learner/LearnerLayout'
+import CourseCatalogPage from '../pages/courses/CourseCatalogPage'
+import CourseDetailPage from '../pages/courses/CourseDetailPage'
 
 function getHomePath(user) {
   if (user?.role === 'admin') return '/admin'
@@ -62,8 +64,8 @@ function AppRouter() {
       <Routes>
         <Route path="/" element={<HomeRedirect />} />
         <Route path="/login" element={<LoginRoute />} />
-        <Route path="/courses" element={<ErrorPage title="Catalogue des cours" message="Le catalogue sera disponible dans la prochaine étape." />} />
-        <Route path="/courses/:courseId" element={<ErrorPage title="Détail du cours" message="La fiche du cours sera disponible dans la prochaine étape." />} />
+        <Route path="/courses" element={<CourseCatalogPage />} />
+        <Route path="/courses/:courseId" element={<CourseDetailPage />} />
         <Route
           path="/admin"
           element={(
