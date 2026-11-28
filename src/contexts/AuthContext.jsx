@@ -1,4 +1,4 @@
-import { createContext, useEffect, useState } from 'react'
+import { createContext, useCallback, useEffect, useState } from 'react'
 
 export const AuthContext = createContext(null)
 
@@ -64,7 +64,7 @@ function AuthProvider({ children }) {
     return () => controller.abort()
   }, [token])
 
-  async function login(email, password) {
+  const login = useCallback(async (email, password) => {
     setError('')
 
     const response = await fetch(`${import.meta.env.VITE_API_URL}/auth/login`, {
@@ -91,14 +91,14 @@ function AuthProvider({ children }) {
     setUser(null)
     setLoading(true)
     setToken(newToken)
-  }
+  }, [])
 
-  function logout() {
+  const logout = useCallback(() => {
     sessionStorage.removeItem(tokenStorageKey)
     setToken(null)
     setUser(null)
     setError('')
-  }
+  }, [])
 
   const value = {
     user,

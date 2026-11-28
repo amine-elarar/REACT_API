@@ -4,6 +4,7 @@ function useFetch(url, token = '') {
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(Boolean(url))
   const [error, setError] = useState('')
+  const [status, setStatus] = useState(null)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -16,6 +17,7 @@ function useFetch(url, token = '') {
 
       setLoading(true)
       setError('')
+      setStatus(null)
 
       try {
         const headers = token ? { Authorization: `Bearer ${token}` } : {}
@@ -23,16 +25,20 @@ function useFetch(url, token = '') {
           headers,
           signal: controller.signal
         })
+        setStatus(response.status)
         const responseData = await response.json()
 
         if (!response.ok) {
-          throw new Error(responseData.message || 'Impossible de charger les données.')
+          const requestError = new Error(responseData.message || 'Impossible de charger les données.')
+          requestError.status = response.status
+          throw requestError
         }
 
         setData(responseData)
       } catch (requestError) {
         if (requestError.name !== 'AbortError') {
           setError(requestError.message || 'Impossible de se connecter au serveur.')
+          setStatus(requestError.status || null)
         }
       } finally {
         if (!controller.signal.aborted) {
@@ -46,7 +52,7 @@ function useFetch(url, token = '') {
     return () => controller.abort()
   }, [url, token])
 
-  return { data, loading, error }
+  return { data, loading, error, status }
 }
 
 export default useFetch

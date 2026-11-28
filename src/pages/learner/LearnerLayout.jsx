@@ -1,60 +1,67 @@
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
 import ProtectedView from '../../components/ProtectedView'
+import useFetch from '../../hooks/useFetch'
+import { useAuth } from '../../hooks/useAuth'
 
-function LearnerLayout({ user, token, onLogout }) {
-  const [enrollments, setEnrollments] = useState([])
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
-  const [hasLoaded, setHasLoaded] = useState(false)
-  const [filterCategory, setFilterCategory] = useState('all')
+function getCourse(enrollment) {
+  return enrollment.course || enrollment.courseDetails || {}
+}
 
-  async function handleLoadCourses() {
-    setLoading(true)
-    setError('')
+function getProgress(enrollment, course) {
+  const progress = enrollment.progress
+  const percentage = typeof progress === 'number'
+    ? progress
+    : progress?.percentage ?? enrollment.progressPercentage
 
-    try {
-      const response = await fetch(`${import.meta.env.VITE_API_URL}/enrollments/me`, {
-        method: 'GET',
-        headers: {
-          Authorization: `Bearer ${token}`
-        }
-      })
-
-      const data = await response.json()
-
-      if (response.status === 401) {
-        onLogout()
-        return
-      }
-
-      if (response.status === 403) {
-        setError('Accès refusé.')
-        return
-      }
-
-      if (!response.ok) {
-        setError(data.message || 'Erreur lors du chargement des cours.')
-        return
-      }
-
-      setEnrollments(data.data?.enrollments || [])
-      setHasLoaded(true)
-    } catch (err) {
-      setError('Impossible de se connecter au serveur.')
-    } finally {
-      setLoading(false)
-    }
+  if (Number.isFinite(Number(percentage))) {
+    return Math.max(0, Math.min(100, Number(percentage)))
   }
 
-  const categories = Array.from(
-    new Set(enrollments.map((item) => item.course?.category).filter(Boolean))
-  )
+  const completedModules = progress?.completedModules || enrollment.completedModules || 0
+  const totalModules = progress?.totalModules || course.modules?.length || 0
 
+  if (totalModules > 0) {
+    return Math.round((completedModules / totalModules) * 100)
+  }
+
+  return enrollment.status === 'completed' ? 100 : 0
+}
+
+function getCurrentModuleId(enrollment, course) {
+  const currentModule = enrollment.currentModule || enrollment.currentModuleId
+  const firstModule = course.modules?.[0]
+  return currentModule?._id || currentModule?.id || currentModule || firstModule?._id || firstModule?.id
+}
+
+function LearnerLayout({ user, token, onLogout }) {
+  const navigate = useNavigate()
+  const { logout } = useAuth()
+  const [filterCategory, setFilterCategory] = useState('all')
+  const { data, loading, error, status } = useFetch(`${import.meta.env.VITE_API_URL}/enrollments/me`, token)
+  const enrollmentList = data?.data?.enrollments || data?.enrollments
+  const enrollments = Array.isArray(enrollmentList) ? enrollmentList : []
+  const categories = Array.from(new Set(enrollments.map((item) => getCourse(item).category).filter(Boolean)))
   const filteredEnrollments = enrollments.filter((item) => {
-    if (filterCategory === 'all') return true
-    return item.course?.category === filterCategory
+    return filterCategory === 'all' || getCourse(item).category === filterCategory
   })
+
+  useEffect(() => {
+    if (status === 401) logout()
+  }, [status, logout])
+
+  function openCourse(enrollment) {
+    const course = getCourse(enrollment)
+    const courseId = course._id || course.id || enrollment.courseId
+    const moduleId = getCurrentModuleId(enrollment, course)
+
+    if (courseId && moduleId) {
+      navigate(`/learn/${courseId}/modules/${moduleId}`)
+      return
+    }
+
+    if (courseId) navigate(`/courses/${courseId}`)
+  }
 
   return (
     <ProtectedView userRole={user.role} allowedRoles={['learner']}>
@@ -66,78 +73,62 @@ function LearnerLayout({ user, token, onLogout }) {
               Bienvenue, <strong>{user.name}</strong> ({user.email})
             </p>
           </div>
-          <button onClick={onLogout}>Déconnexion</button>
-          <Link to="/courses">Catalogue des cours</Link>
+          <nav style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
+            <Link to="/courses">Catalogue des cours</Link>
+            <button onClick={onLogout}>Déconnexion</button>
+          </nav>
         </header>
 
         <main className="card">
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px', flexWrap: 'wrap', gap: '12px' }}>
             <div>
-              <h2 style={{ fontSize: '20px', fontWeight: '700', color: '#F8FAFC' }}>Mes Cours Inscrits</h2>
-              <p style={{ fontSize: '13px', color: 'rgba(148, 163, 184, 0.85)', marginTop: '2px' }}>
-                Suivez votre progression pédagogique
-              </p>
+              <h2 style={{ fontSize: '20px', fontWeight: '700', color: '#F8FAFC' }}>Mes cours inscrits</h2>
+              <p style={{ fontSize: '13px', color: 'rgba(148, 163, 184, 0.85)', marginTop: '4px' }}>Votre progression est enregistrée sur la plateforme.</p>
             </div>
-            <button onClick={handleLoadCourses} disabled={loading}>
-              {loading ? 'Chargement...' : 'Charger mes cours'}
-            </button>
+            {categories.length > 0 && (
+              <select aria-label="Filtrer par catégorie" value={filterCategory} onChange={(event) => setFilterCategory(event.target.value)}>
+                <option value="all">Toutes les catégories</option>
+                {categories.map((category) => <option key={category} value={category}>{category}</option>)}
+              </select>
+            )}
           </div>
 
-          {error && (
-            <div style={{ background: 'rgba(239, 68, 68, 0.12)', border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: '10px', padding: '12px 16px', color: '#FCA5A5', marginBottom: '20px', fontSize: '14px' }}>
-              {error}
+          {loading && <p>Chargement de vos cours...</p>}
+          {error && <p role="alert" style={{ color: '#FCA5A5' }}>{error}</p>}
+          {!loading && !error && filteredEnrollments.length === 0 && (
+            <div style={{ textAlign: 'center', padding: '40px 16px' }}>
+              <p style={{ marginBottom: '12px' }}>Vous n'êtes inscrit à aucun cours pour le moment.</p>
+              <Link to="/courses">Découvrir le catalogue</Link>
             </div>
           )}
 
-          {enrollments.length > 0 && categories.length > 0 && (
-            <div style={{ marginBottom: '20px', maxWidth: '280px' }}>
-              <label htmlFor="learnerCatFilter" style={{ display: 'block', marginBottom: '6px', fontSize: '12px', fontWeight: '500', color: '#94A3B8' }}>
-                Filtrer par catégorie
-              </label>
-              <select
-                id="learnerCatFilter"
-                value={filterCategory}
-                onChange={(e) => setFilterCategory(e.target.value)}
-              >
-                <option value="all">Toutes les catégories</option>
-                {categories.map((cat) => (
-                  <option key={cat} value={cat}>
-                    {cat}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
+          <div style={{ display: 'grid', gap: '14px' }}>
+            {filteredEnrollments.map((enrollment) => {
+              const course = getCourse(enrollment)
+              const percentage = getProgress(enrollment, course)
+              const enrollmentId = enrollment._id || enrollment.id || course._id || course.id
 
-          {hasLoaded && filteredEnrollments.length === 0 && !loading && !error && (
-            <div style={{ textAlign: 'center', padding: '48px 20px', color: 'rgba(148, 163, 184, 0.75)' }}>
-              <p style={{ fontSize: '15px', marginBottom: '6px' }}>Vous n'êtes inscrit à aucun cours pour le moment.</p>
-              <p style={{ fontSize: '13px', color: 'rgba(148, 163, 184, 0.55)' }}>Consultez le catalogue pour découvrir les formations disponibles.</p>
-            </div>
-          )}
-
-          {filteredEnrollments.length > 0 && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              {filteredEnrollments.map((item) => (
-                <div key={item._id} className="item-card">
-                  <div>
-                    <strong style={{ fontSize: '15px', color: '#F8FAFC' }}>{item.course?.title || 'Cours sans titre'}</strong>
-                    <div style={{ display: 'flex', gap: '12px', fontSize: '13px', color: 'rgba(148, 163, 184, 0.85)', marginTop: '4px' }}>
-                      {item.course?.category && (
-                        <span>Catégorie: <span style={{ color: '#C7D2FE' }}>{item.course.category}</span></span>
-                      )}
-                      {item.course?.level && (
-                        <span>Niveau: <span style={{ color: '#C7D2FE' }}>{item.course.level}</span></span>
-                      )}
+              return (
+                <article className="item-card" key={enrollmentId}>
+                  <div style={{ flex: 1, width: '100%' }}>
+                    <h3 style={{ color: '#F8FAFC', marginBottom: '6px' }}>{course.title || 'Formation'}</h3>
+                    <p style={{ color: 'rgba(148, 163, 184, 0.85)', fontSize: '13px' }}>
+                      {course.category || 'Sans catégorie'} · {course.level || 'Niveau non précisé'}
+                    </p>
+                    <div style={{ marginTop: '12px' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '5px', fontSize: '13px' }}>
+                        <span>Progression</span><strong>{percentage}%</strong>
+                      </div>
+                      <progress value={percentage} max="100" style={{ width: '100%' }} />
                     </div>
                   </div>
-                  <span className={item.status === 'completed' ? 'badge badge-success' : 'badge'}>
-                    {item.status || 'inscrit'}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
+                  <button type="button" onClick={() => openCourse(enrollment)}>
+                    {percentage === 100 ? 'Revoir le cours' : 'Continuer'}
+                  </button>
+                </article>
+              )
+            })}
+          </div>
         </main>
       </div>
     </ProtectedView>

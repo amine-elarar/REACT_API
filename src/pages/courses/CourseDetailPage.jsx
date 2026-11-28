@@ -1,4 +1,5 @@
-import { Link, useParams } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router-dom'
 import useFetch from '../../hooks/useFetch'
 import { useAuth } from '../../hooks/useAuth'
 
@@ -8,15 +9,85 @@ function getCourse(responseData) {
 
 function CourseDetailPage() {
   const { courseId } = useParams()
-  const { user } = useAuth()
+  const navigate = useNavigate()
+  const { user, token, logout } = useAuth()
   const { data, loading, error } = useFetch(`${import.meta.env.VITE_API_URL}/courses/${courseId}`)
+  const enrollmentUrl = user?.role === 'learner' ? `${import.meta.env.VITE_API_URL}/enrollments/me` : ''
+  const { data: enrollmentData, status: enrollmentStatus } = useFetch(enrollmentUrl, token)
+  const [enrollmentLoading, setEnrollmentLoading] = useState(false)
+  const [enrollmentError, setEnrollmentError] = useState('')
+  const [enrollmentCreated, setEnrollmentCreated] = useState(false)
   const course = getCourse(data)
   const modules = Array.isArray(course?.modules) ? [...course.modules] : []
   const trainer = course?.trainer || course?.instructor || course?.createdBy
   const prerequisites = Array.isArray(course?.prerequisites) ? course.prerequisites : []
-  const isEnrolled = Boolean(course?.isEnrolled || course?.isEnrolledByCurrentUser || course?.enrollment)
+  const enrollmentList = enrollmentData?.data?.enrollments || enrollmentData?.enrollments
+  const enrollments = Array.isArray(enrollmentList) ? enrollmentList : []
+  const isEnrolled = Boolean(
+    course?.isEnrolled ||
+    course?.isEnrolledByCurrentUser ||
+    course?.enrollment ||
+    enrollmentCreated ||
+    enrollments.some((item) => (item.course?._id || item.course?.id || item.course) === courseId)
+  )
 
   modules.sort((first, second) => Number(first.order || first.position || 0) - Number(second.order || second.position || 0))
+
+  useEffect(() => {
+    if (enrollmentStatus === 401) logout()
+  }, [enrollmentStatus, logout])
+
+  async function handleEnroll() {
+    setEnrollmentLoading(true)
+    setEnrollmentError('')
+
+    try {
+      const response = await fetch(`${import.meta.env.VITE_API_URL}/enrollments`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify({ courseId })
+      })
+
+      const responseData = await response.json()
+
+      if (response.status === 401) {
+        logout()
+        return
+      }
+
+      if (response.status === 409) {
+        setEnrollmentCreated(true)
+        return
+      }
+
+      if (!response.ok) {
+        setEnrollmentError(responseData.message || "Impossible de s'inscrire à ce cours.")
+        return
+      }
+
+      setEnrollmentCreated(true)
+      navigate('/dashboard')
+    } catch (requestError) {
+      setEnrollmentError('Impossible de se connecter au serveur.')
+    } finally {
+      setEnrollmentLoading(false)
+    }
+  }
+
+  function handleContinue() {
+    const firstModule = modules[0]
+    const firstModuleId = firstModule?._id || firstModule?.id
+
+    if (firstModuleId) {
+      navigate(`/learn/${courseId}/modules/${firstModuleId}`)
+      return
+    }
+
+    navigate('/dashboard')
+  }
 
   return (
     <main style={{ maxWidth: '900px', margin: '0 auto' }}>
@@ -36,10 +107,13 @@ function CourseDetailPage() {
             {user?.role === 'learner' && (
               <div style={{ marginTop: '20px' }}>
                 {isEnrolled ? (
-                  <Link to={`/dashboard?courseId=${courseId}`}>Continuer la formation</Link>
+                  <button type="button" onClick={handleContinue}>Continuer la formation</button>
                 ) : (
-                  <button type="button" disabled>S'inscrire au cours</button>
+                  <button type="button" onClick={handleEnroll} disabled={enrollmentLoading}>
+                    {enrollmentLoading ? 'Inscription...' : "S'inscrire au cours"}
+                  </button>
                 )}
+                {enrollmentError && <p role="alert" style={{ color: '#FCA5A5', marginTop: '10px' }}>{enrollmentError}</p>}
               </div>
             )}
             {!user && <Link to="/login" style={{ display: 'inline-block', marginTop: '20px' }}>Connectez-vous pour vous inscrire</Link>}
