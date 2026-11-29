@@ -10,13 +10,15 @@ function CourseDetailPage() {
   const { courseId } = useParams()
   const { user } = useAuth()
   const { data, loading, error } = useFetch(`${import.meta.env.VITE_API_URL}/courses/${courseId}`)
+  const { data: moduleData } = useFetch(`${import.meta.env.VITE_API_URL}/courses/${courseId}/modules`)
   const course = getCourse(data)
-  const modules = Array.isArray(course?.modules) ? [...course.modules] : []
+  const moduleList = moduleData?.data?.modules || moduleData?.modules || course?.modules || []
+  const modules = Array.isArray(moduleList) ? [...moduleList] : []
   const trainer = course?.trainer || course?.instructor || course?.createdBy
   const prerequisites = Array.isArray(course?.prerequisites) ? course.prerequisites : []
   const isEnrolled = Boolean(course?.isEnrolled || course?.isEnrolledByCurrentUser || course?.enrollment)
 
-  modules.sort((first, second) => Number(first.order || first.position || 0) - Number(second.order || second.position || 0))
+  modules.sort((first, second) => Number(first.position || first.order || 0) - Number(second.position || second.order || 0))
 
   return (
     <main style={{ maxWidth: '900px', margin: '0 auto' }}>
