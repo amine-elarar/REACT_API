@@ -24,12 +24,21 @@ function AuthProvider({ children }) {
       setError('')
 
       try {
-        const response = await fetch(`${import.meta.env.VITE_API_URL}/auth/me`, {
+        let response = await fetch(`${import.meta.env.VITE_API_URL}/auth/me`, {
           headers: {
             Authorization: `Bearer ${token}`
           },
           signal: controller.signal
         })
+
+        if (response.status === 404) {
+          response = await fetch(`${import.meta.env.VITE_API_URL}/profiles/me`, {
+            headers: {
+              Authorization: `Bearer ${token}`
+            },
+            signal: controller.signal
+          })
+        }
 
         if (response.status === 401) {
           sessionStorage.removeItem(tokenStorageKey)
