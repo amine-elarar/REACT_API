@@ -14,11 +14,13 @@ function CourseDetailPage() {
   const { data, loading, error } = useFetch(`${import.meta.env.VITE_API_URL}/courses/${courseId}`)
   const enrollmentUrl = user?.role === 'learner' ? `${import.meta.env.VITE_API_URL}/enrollments/me` : ''
   const { data: enrollmentData, status: enrollmentStatus } = useFetch(enrollmentUrl, token)
+  const { data: moduleData } = useFetch(`${import.meta.env.VITE_API_URL}/courses/${courseId}/modules`)
   const [enrollmentLoading, setEnrollmentLoading] = useState(false)
   const [enrollmentError, setEnrollmentError] = useState('')
   const [enrollmentCreated, setEnrollmentCreated] = useState(false)
   const course = getCourse(data)
-  const modules = Array.isArray(course?.modules) ? [...course.modules] : []
+  const moduleList = moduleData?.data?.modules || moduleData?.modules || course?.modules || []
+  const modules = Array.isArray(moduleList) ? [...moduleList] : []
   const trainer = course?.trainer || course?.instructor || course?.createdBy
   const prerequisites = Array.isArray(course?.prerequisites) ? course.prerequisites : []
   const enrollmentList = enrollmentData?.data?.enrollments || enrollmentData?.enrollments
@@ -31,7 +33,7 @@ function CourseDetailPage() {
     enrollments.some((item) => (item.course?._id || item.course?.id || item.course) === courseId)
   )
 
-  modules.sort((first, second) => Number(first.order || first.position || 0) - Number(second.order || second.position || 0))
+  modules.sort((first, second) => Number(first.position || first.order || 0) - Number(second.position || second.order || 0))
 
   useEffect(() => {
     if (enrollmentStatus === 401) logout()
