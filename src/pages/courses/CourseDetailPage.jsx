@@ -42,13 +42,11 @@ function CourseDetailPage() {
     setEnrollmentError('')
 
     try {
-      const response = await fetch(`${import.meta.env.VITE_API_URL}/enrollments`, {
+      const response = await fetch(`${import.meta.env.VITE_API_URL}/enrollments/courses/${courseId}/enroll`, {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json',
           Authorization: `Bearer ${token}`
-        },
-        body: JSON.stringify({ courseId })
+        }
       })
 
       const responseData = await response.json()
