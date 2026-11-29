@@ -8,39 +8,65 @@ function getCourse(enrollment) {
   return enrollment.course || enrollment.courseDetails || {}
 }
 
-function getProgress(enrollment, course) {
-  const progress = enrollment.progress
-  const percentage = typeof progress === 'number'
-    ? progress
-    : progress?.percentage ?? enrollment.progressPercentage
+function LearnerCourseCard({ enrollment }) {
+  const navigate = useNavigate()
+  const { token, logout } = useAuth()
+  const course = getCourse(enrollment)
+  const courseId = course._id || course.id || enrollment.courseId
+  const { data: progressData, status: progressStatus } = useFetch(
+    `${import.meta.env.VITE_API_URL}/progress/courses/${courseId}`,
+    token
+  )
+  const { data: moduleData } = useFetch(`${import.meta.env.VITE_API_URL}/courses/${courseId}/modules`)
+  const progress = progressData?.data || {}
+  const modules = progress.modules || moduleData?.data?.modules || []
+  const percentage = Math.max(0, Math.min(100, Number(progress.percent || 0)))
+  const currentModule = modules.find((module) => module.status !== 'completed' && module.status !== 'locked') || modules[0]
 
-  if (Number.isFinite(Number(percentage))) {
-    return Math.max(0, Math.min(100, Number(percentage)))
+  useEffect(() => {
+    if (progressStatus === 401) logout()
+  }, [progressStatus, logout])
+
+  function continueCourse() {
+    const moduleId = currentModule?.id || currentModule?._id
+
+    if (moduleId) {
+      navigate(`/learn/${courseId}/modules/${moduleId}`)
+      return
+    }
+
+    navigate(`/courses/${courseId}`)
   }
 
-  const completedModules = progress?.completedModules || enrollment.completedModules || 0
-  const totalModules = progress?.totalModules || course.modules?.length || 0
-
-  if (totalModules > 0) {
-    return Math.round((completedModules / totalModules) * 100)
-  }
-
-  return enrollment.status === 'completed' ? 100 : 0
-}
-
-function getCurrentModuleId(enrollment, course) {
-  const currentModule = enrollment.currentModule || enrollment.currentModuleId
-  const firstModule = course.modules?.[0]
-  return currentModule?._id || currentModule?.id || currentModule || firstModule?._id || firstModule?.id
+  return (
+    <article className="item-card">
+      <div style={{ flex: 1, width: '100%' }}>
+        <h3 style={{ color: '#F8FAFC', marginBottom: '6px' }}>{course.title || 'Formation'}</h3>
+        <p style={{ color: 'rgba(148, 163, 184, 0.85)', fontSize: '13px' }}>
+          {course.category || 'Sans catégorie'} · {course.level || 'Niveau non précisé'}
+        </p>
+        <div style={{ marginTop: '12px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '5px', fontSize: '13px' }}>
+            <span>Progression</span><strong>{percentage}%</strong>
+          </div>
+          <progress value={percentage} max="100" style={{ width: '100%' }} />
+        </div>
+      </div>
+      <button type="button" onClick={continueCourse}>
+        {percentage === 100 ? 'Revoir le cours' : 'Continuer'}
+      </button>
+    </article>
+  )
 }
 
 function LearnerLayout({ user, token, onLogout }) {
-  const navigate = useNavigate()
   const { logout } = useAuth()
   const [filterCategory, setFilterCategory] = useState('all')
   const { data, loading, error, status } = useFetch(`${import.meta.env.VITE_API_URL}/enrollments/me`, token)
   const enrollmentList = data?.data?.enrollments || data?.enrollments
-  const enrollments = Array.isArray(enrollmentList) ? enrollmentList : []
+  const enrollments = Array.isArray(enrollmentList)
+    ? enrollmentList.filter((item) => item.status === 'active')
+    : []
   const categories = Array.from(new Set(enrollments.map((item) => getCourse(item).category).filter(Boolean)))
   const filteredEnrollments = enrollments.filter((item) => {
     return filterCategory === 'all' || getCourse(item).category === filterCategory
@@ -49,19 +75,6 @@ function LearnerLayout({ user, token, onLogout }) {
   useEffect(() => {
     if (status === 401) logout()
   }, [status, logout])
-
-  function openCourse(enrollment) {
-    const course = getCourse(enrollment)
-    const courseId = course._id || course.id || enrollment.courseId
-    const moduleId = getCurrentModuleId(enrollment, course)
-
-    if (courseId && moduleId) {
-      navigate(`/learn/${courseId}/modules/${moduleId}`)
-      return
-    }
-
-    if (courseId) navigate(`/courses/${courseId}`)
-  }
 
   return (
     <ProtectedView userRole={user.role} allowedRoles={['learner']}>
@@ -103,31 +116,9 @@ function LearnerLayout({ user, token, onLogout }) {
           )}
 
           <div style={{ display: 'grid', gap: '14px' }}>
-            {filteredEnrollments.map((enrollment) => {
-              const course = getCourse(enrollment)
-              const percentage = getProgress(enrollment, course)
-              const enrollmentId = enrollment._id || enrollment.id || course._id || course.id
-
-              return (
-                <article className="item-card" key={enrollmentId}>
-                  <div style={{ flex: 1, width: '100%' }}>
-                    <h3 style={{ color: '#F8FAFC', marginBottom: '6px' }}>{course.title || 'Formation'}</h3>
-                    <p style={{ color: 'rgba(148, 163, 184, 0.85)', fontSize: '13px' }}>
-                      {course.category || 'Sans catégorie'} · {course.level || 'Niveau non précisé'}
-                    </p>
-                    <div style={{ marginTop: '12px' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '5px', fontSize: '13px' }}>
-                        <span>Progression</span><strong>{percentage}%</strong>
-                      </div>
-                      <progress value={percentage} max="100" style={{ width: '100%' }} />
-                    </div>
-                  </div>
-                  <button type="button" onClick={() => openCourse(enrollment)}>
-                    {percentage === 100 ? 'Revoir le cours' : 'Continuer'}
-                  </button>
-                </article>
-              )
-            })}
+            {filteredEnrollments.map((enrollment) => (
+              <LearnerCourseCard key={enrollment._id || enrollment.id} enrollment={enrollment} />
+            ))}
           </div>
         </main>
       </div>

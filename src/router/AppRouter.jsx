@@ -5,6 +5,7 @@ import AdminLayout from '../pages/admin/AdminLayout'
 import LearnerLayout from '../pages/learner/LearnerLayout'
 import CourseCatalogPage from '../pages/courses/CourseCatalogPage'
 import CourseDetailPage from '../pages/courses/CourseDetailPage'
+import CoursePlayerPage from '../pages/learner/CoursePlayerPage'
 
 function getHomePath(user) {
   if (user?.role === 'admin') return '/admin'
@@ -86,7 +87,7 @@ function AppRouter() {
           path="/learn/:courseId/modules/:moduleId"
           element={(
             <ProtectedRoute allowedRoles={['learner']}>
-              <ErrorPage title="Lecteur de cours" message="Le lecteur et la progression seront ajoutés dans une prochaine étape." />
+              <CoursePlayerPage />
             </ProtectedRoute>
           )}
         />
