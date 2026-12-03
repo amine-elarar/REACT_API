@@ -1,7 +1,7 @@
 import { useContext } from 'react'
 import { AuthContext } from '../contexts/AuthContext'
 
-function useAuth() {
+export function useAuth() {
   const auth = useContext(AuthContext)
 
   if (!auth) {
