@@ -8,6 +8,7 @@ import CourseDetailPage from '../pages/courses/CourseDetailPage'
 import CoursePlayerPage from '../pages/learner/CoursePlayerPage'
 import TrainerCoursesPage from '../pages/trainer/TrainerCoursesPage'
 import CourseBuilderPage from '../pages/trainer/CourseBuilderPage'
+import TrainerLearnersPage from '../pages/trainer/TrainerLearnersPage'
 
 function getHomePath(user) {
   if (user?.role === 'admin') return '/admin'
@@ -113,7 +114,7 @@ function AppRouter() {
           path="/trainer/courses/:courseId/learners"
           element={(
             <ProtectedRoute allowedRoles={['trainer']}>
-              <ErrorPage title="Progression des apprenants" message="Le suivi sera ajouté dans une prochaine étape." />
+              <TrainerLearnersPage />
             </ProtectedRoute>
           )}
         />
