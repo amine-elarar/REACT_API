@@ -6,6 +6,7 @@ import LearnerLayout from '../pages/learner/LearnerLayout'
 import CourseCatalogPage from '../pages/courses/CourseCatalogPage'
 import CourseDetailPage from '../pages/courses/CourseDetailPage'
 import CoursePlayerPage from '../pages/learner/CoursePlayerPage'
+import TrainerCoursesPage from '../pages/trainer/TrainerCoursesPage'
 
 function getHomePath(user) {
   if (user?.role === 'admin') return '/admin'
@@ -95,7 +96,7 @@ function AppRouter() {
           path="/trainer/courses"
           element={(
             <ProtectedRoute allowedRoles={['trainer']}>
-              <ErrorPage title="Espace formateur" message="La gestion des cours sera ajoutée dans une prochaine étape." />
+              <TrainerCoursesPage token={token} onLogout={logout} />
             </ProtectedRoute>
           )}
         />
