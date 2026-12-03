@@ -7,6 +7,7 @@ import CourseCatalogPage from '../pages/courses/CourseCatalogPage'
 import CourseDetailPage from '../pages/courses/CourseDetailPage'
 import CoursePlayerPage from '../pages/learner/CoursePlayerPage'
 import TrainerCoursesPage from '../pages/trainer/TrainerCoursesPage'
+import CourseBuilderPage from '../pages/trainer/CourseBuilderPage'
 
 function getHomePath(user) {
   if (user?.role === 'admin') return '/admin'
@@ -104,7 +105,7 @@ function AppRouter() {
           path="/trainer/courses/:courseId/builder"
           element={(
             <ProtectedRoute allowedRoles={['trainer']}>
-              <ErrorPage title="Modules et ressources" message="La gestion des modules sera ajoutée dans une prochaine étape." />
+              <CourseBuilderPage />
             </ProtectedRoute>
           )}
         />
