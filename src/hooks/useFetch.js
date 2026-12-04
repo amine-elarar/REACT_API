@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 
-function useFetch(url, token = '') {
+function useFetch(url, token = '', refreshKey = 0) {
   const [data, setData] = useState(null)
   const [loading, setLoading] = useState(Boolean(url))
   const [error, setError] = useState('')
@@ -12,12 +12,16 @@ function useFetch(url, token = '') {
     async function loadData() {
       if (!url) {
         setLoading(false)
+        setData(null)
+        setError('')
+        setStatus(null)
         return
       }
 
       setLoading(true)
       setError('')
       setStatus(null)
+      setData(null)
 
       try {
         const headers = token ? { Authorization: `Bearer ${token}` } : {}
@@ -50,7 +54,7 @@ function useFetch(url, token = '') {
     loadData()
 
     return () => controller.abort()
-  }, [url, token])
+  }, [url, token, refreshKey])
 
   return { data, loading, error, status }
 }

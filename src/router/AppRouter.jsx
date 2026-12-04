@@ -5,6 +5,10 @@ import AdminLayout from '../pages/admin/AdminLayout'
 import LearnerLayout from '../pages/learner/LearnerLayout'
 import CourseCatalogPage from '../pages/courses/CourseCatalogPage'
 import CourseDetailPage from '../pages/courses/CourseDetailPage'
+import CoursePlayerPage from '../pages/learner/CoursePlayerPage'
+import TrainerCoursesPage from '../pages/trainer/TrainerCoursesPage'
+import CourseBuilderPage from '../pages/trainer/CourseBuilderPage'
+import TrainerLearnersPage from '../pages/trainer/TrainerLearnersPage'
 
 function getHomePath(user) {
   if (user?.role === 'admin') return '/admin'
@@ -86,7 +90,7 @@ function AppRouter() {
           path="/learn/:courseId/modules/:moduleId"
           element={(
             <ProtectedRoute allowedRoles={['learner']}>
-              <ErrorPage title="Lecteur de cours" message="Le lecteur et la progression seront ajoutés dans une prochaine étape." />
+              <CoursePlayerPage />
             </ProtectedRoute>
           )}
         />
@@ -94,7 +98,7 @@ function AppRouter() {
           path="/trainer/courses"
           element={(
             <ProtectedRoute allowedRoles={['trainer']}>
-              <ErrorPage title="Espace formateur" message="La gestion des cours sera ajoutée dans une prochaine étape." />
+              <TrainerCoursesPage token={token} onLogout={logout} />
             </ProtectedRoute>
           )}
         />
@@ -102,7 +106,7 @@ function AppRouter() {
           path="/trainer/courses/:courseId/builder"
           element={(
             <ProtectedRoute allowedRoles={['trainer']}>
-              <ErrorPage title="Modules et ressources" message="La gestion des modules sera ajoutée dans une prochaine étape." />
+              <CourseBuilderPage />
             </ProtectedRoute>
           )}
         />
@@ -110,7 +114,7 @@ function AppRouter() {
           path="/trainer/courses/:courseId/learners"
           element={(
             <ProtectedRoute allowedRoles={['trainer']}>
-              <ErrorPage title="Progression des apprenants" message="Le suivi sera ajouté dans une prochaine étape." />
+              <TrainerLearnersPage />
             </ProtectedRoute>
           )}
         />

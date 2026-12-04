@@ -15,6 +15,7 @@ function CourseDetailPage() {
   const enrollmentUrl = user?.role === 'learner' ? `${import.meta.env.VITE_API_URL}/enrollments/me` : ''
   const { data: enrollmentData, status: enrollmentStatus } = useFetch(enrollmentUrl, token)
   const { data: moduleData } = useFetch(`${import.meta.env.VITE_API_URL}/courses/${courseId}/modules`)
+
   const [enrollmentLoading, setEnrollmentLoading] = useState(false)
   const [enrollmentError, setEnrollmentError] = useState('')
   const [enrollmentCreated, setEnrollmentCreated] = useState(false)
@@ -25,19 +26,20 @@ function CourseDetailPage() {
   const prerequisites = Array.isArray(course?.prerequisites) ? course.prerequisites : []
   const enrollmentList = enrollmentData?.data?.enrollments || enrollmentData?.enrollments
   const enrollments = Array.isArray(enrollmentList) ? enrollmentList : []
+  const progressModules = progressData?.data?.modules || []
   const isEnrolled = Boolean(
     course?.isEnrolled ||
     course?.isEnrolledByCurrentUser ||
     course?.enrollment ||
     enrollmentCreated ||
-    enrollments.some((item) => (item.course?._id || item.course?.id || item.course) === courseId)
+    enrollments.some((item) => item.status === 'active' && (item.course?._id || item.course?.id || item.course) === courseId)
   )
 
   modules.sort((first, second) => Number(first.position || first.order || 0) - Number(second.position || second.order || 0))
 
   useEffect(() => {
-    if (enrollmentStatus === 401) logout()
-  }, [enrollmentStatus, logout])
+    if (enrollmentStatus === 401 || progressStatus === 401) logout()
+  }, [enrollmentStatus, progressStatus, logout])
 
   async function handleEnroll() {
     setEnrollmentLoading(true)
@@ -78,7 +80,8 @@ function CourseDetailPage() {
   }
 
   function handleContinue() {
-    const firstModule = modules[0]
+    const nextModule = progressModules.find((module) => module.status !== 'completed' && module.status !== 'locked')
+    const firstModule = nextModule || modules[0]
     const firstModuleId = firstModule?._id || firstModule?.id
 
     if (firstModuleId) {
