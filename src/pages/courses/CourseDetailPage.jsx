@@ -15,8 +15,7 @@ function CourseDetailPage() {
   const enrollmentUrl = user?.role === 'learner' ? `${import.meta.env.VITE_API_URL}/enrollments/me` : ''
   const { data: enrollmentData, status: enrollmentStatus } = useFetch(enrollmentUrl, token)
   const { data: moduleData } = useFetch(`${import.meta.env.VITE_API_URL}/courses/${courseId}/modules`)
-  const progressUrl = user?.role === 'learner' ? `${import.meta.env.VITE_API_URL}/progress/courses/${courseId}` : ''
-  const { data: progressData, status: progressStatus } = useFetch(progressUrl, token)
+
   const [enrollmentLoading, setEnrollmentLoading] = useState(false)
   const [enrollmentError, setEnrollmentError] = useState('')
   const [enrollmentCreated, setEnrollmentCreated] = useState(false)
